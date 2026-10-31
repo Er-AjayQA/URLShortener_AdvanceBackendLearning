@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { CatchAsync } from "../../common/helpers/CatchAsync.js";
 import { urlService } from "./url.container.js";
 import { sendResponse } from "../../common/helpers/AppResponse.js";
-import { analyticsService } from "../analytics/analytics.container.js";
+import { analyticsQueue } from "../../queues/analyticsQueue.js";
 
 export const createShortUrlController = CatchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
@@ -23,8 +23,26 @@ export const redirectToShortUrlController = CatchAsync(
     const shortCode = req.params.shortCode as string;
     const shortUrl = await urlService.getOriginalUrlFromShortCode(shortCode);
 
-    await analyticsService.recordClick(shortUrl, req);
-
+    await analyticsQueue.add(
+      "record-analytics",
+      {
+        shortUrlId: shortUrl.id,
+        ipAddress: req.ip,
+        userAgent: req.get("user-agent"),
+        referer: req.get("Referer"),
+        method: req.method,
+        timestamp: new Date().toISOString(),
+      },
+      {
+        attempts: 5,
+        backoff: {
+          type: "exponential",
+          delay: 2000,
+        },
+        removeOnComplete: 1000,
+        removeOnFail: 5000,
+      },
+    );
     res.redirect(shortUrl.originalUrl);
   },
 );

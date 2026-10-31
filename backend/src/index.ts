@@ -2,7 +2,7 @@ import { app } from "./app.js";
 import { env } from "./config/env.config.js";
 import { logger } from "./config/logger.js";
 import { prisma } from "./lib/prisma.js";
-import redis from "./lib/redis.js";
+import { redis } from "./lib/redis.js";
 const PORT = env?.PORT;
 
 const startServer = () => {

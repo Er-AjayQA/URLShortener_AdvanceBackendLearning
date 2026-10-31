@@ -1,7 +1,8 @@
 import { Worker } from "bullmq";
 import { logger } from "../config/logger.js";
-import { deadLetterQueue } from "../queue/deadLetterQueue.js";
+import { deadLetterQueue } from "../queues/deadLetterQueue.js";
 import { redisConnection } from "../lib/redis.js";
+import { analyticsService } from "../modules/analytics/analytics.container.js";
 
 new Worker(
   "analyticsQueue",
@@ -9,8 +10,26 @@ new Worker(
     try {
       if (job.name === "record-analytics") {
         logger.info({
-          jobName: job.name,
+          event: "ANALYTICS_JOB_STARTED",
           jobId: job.id,
+          jobName: job.name,
+          shortUrlId: job.data.shortUrlId,
+        });
+
+        const data = job.data;
+
+        await analyticsService.recordClick({
+          shortUrlId: data?.shortUrlId,
+          ipAddress: data?.ipAddress,
+          userAgent: data?.userAgent,
+          referrer: data?.referer,
+        });
+
+        logger.info({
+          event: "ANALYTICS_JOB_COMPLETED",
+          jobId: job.id,
+          jobName: job.name,
+          shortUrlId: job.data.shortUrlId,
         });
       }
     } catch (error) {

@@ -5,3 +5,9 @@ export type CreateAnalyticsType = {
   referrer?: string;
   country?: string;
 };
+
+export type RequestMetaDataType = {
+  ipAddress: string;
+  userAgent: string;
+  referer: string;
+};

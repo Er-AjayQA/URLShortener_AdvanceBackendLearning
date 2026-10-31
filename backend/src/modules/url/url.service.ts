@@ -1,4 +1,5 @@
 import { AppError } from "../../common/helpers/AppError.js";
+import { logger } from "../../config/logger.js";
 import { urlCacheService } from "./cache/cache.service.js";
 import { createShortCode } from "./url.helper.js";
 import { IUrlRepository } from "./url.interface.js";
@@ -42,8 +43,11 @@ export class UrlService {
     shortUrl = await this.cacheService.getCache(key);
 
     if (shortUrl) {
+      logger.info("CACHE HIT");
       return JSON.parse(shortUrl);
     }
+
+    logger.info("CACHE MISS");
 
     shortUrl = await this.urlRepo.findShortUrlByShortCode(shortCode);
 
