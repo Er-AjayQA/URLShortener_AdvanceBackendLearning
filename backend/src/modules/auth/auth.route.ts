@@ -7,6 +7,7 @@ import {
   registerUserController,
 } from "./auth.controller.js";
 import { authMiddleware } from "../../middleware/authentication.middleware.js";
+import { loginRateLimitter } from "../../middleware/rate-limit/login-rate-limit.middleware.js";
 const router = express.Router();
 
 router
@@ -15,7 +16,11 @@ router
 
 router
   .route("/login")
-  .post(validate(loginUserSchema, "body"), loginUserController);
+  .post(
+    loginRateLimitter,
+    validate(loginUserSchema, "body"),
+    loginUserController,
+  );
 
 router.route("/me").get(authMiddleware, getLoggedInUserController);
 

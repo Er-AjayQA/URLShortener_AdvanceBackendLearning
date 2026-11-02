@@ -8,9 +8,12 @@ import cookieParser from "cookie-parser";
 import { env } from "./config/env.config.js";
 import { globalErrorHandler } from "./middleware/error.middleware.js";
 import { sendResponse } from "./common/helpers/AppResponse.js";
+import { globalRateLimitter } from "./middleware/rate-limit/global-rate-limit.middleware.js";
 
 export const app = express();
 
+app.set("trust proxy", 1); // For production use only
+app.disable("x-powered-by");
 app.use(helmet());
 app.use(requestLogger);
 app.use(express.json());
@@ -30,6 +33,8 @@ app.get("/health-check", (_req: Request, res: Response) => {
     data: { status: "Healthy" },
   });
 });
+
+app.use(globalRateLimitter);
 
 import authRouter from "./modules/auth/auth.route.js";
 import urlRouter from "./modules/url/url.route.js";

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const createShortUrlSchema = z
   .object({
-    originalUrl: z.url(),
+    originalUrl: z.url("Invalid URL"),
   })
   .strict();
 

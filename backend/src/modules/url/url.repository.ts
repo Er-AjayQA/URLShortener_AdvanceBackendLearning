@@ -11,6 +11,10 @@ export class UrlRepository implements IUrlRepository {
     return await prisma.shortUrl.findUnique({ where: { shortCode } });
   }
 
+  async findShortUrlByOriginalUrl(originalUrl: string) {
+    return await prisma.shortUrl.findFirst({ where: { originalUrl } });
+  }
+
   async createShortUrl(data: createShortUrlInputType) {
     return await prisma.shortUrl.create({ data });
   }

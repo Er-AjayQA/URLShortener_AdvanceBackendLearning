@@ -1,7 +1,7 @@
 import { AppError } from "../../common/helpers/AppError.js";
 import { logger } from "../../config/logger.js";
 import { urlCacheService } from "./cache/cache.service.js";
-import { createShortCode } from "./url.helper.js";
+import { createShortCode, parsedUrl } from "./url.helper.js";
 import { IUrlRepository } from "./url.interface.js";
 import { CreateShortUrlDTO, UpdateShortUrlDTO } from "./url.schema.js";
 
@@ -13,6 +13,15 @@ export class UrlService {
 
   async createShortUrl(data: CreateShortUrlDTO, userId: string) {
     let shortCode;
+    const parsedOriginalUrl = parsedUrl(data.originalUrl);
+
+    const existingShortUrl =
+      await this.urlRepo.findShortUrlByOriginalUrl(parsedOriginalUrl);
+
+    if (existingShortUrl) {
+      throw new AppError("Short URL is already created for this URL.", 409);
+    }
+
     const MAX_RETRIES = 5;
 
     for (let i = 1; i <= MAX_RETRIES; i++) {
@@ -24,7 +33,7 @@ export class UrlService {
       if (!isAlreadyExist) {
         const shortUrl = await this.urlRepo.createShortUrl({
           userId,
-          originalUrl: data.originalUrl,
+          originalUrl: parsedOriginalUrl,
           shortCode,
         });
 

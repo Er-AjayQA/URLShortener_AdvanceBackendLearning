@@ -6,6 +6,7 @@ import {
 
 export interface IUrlRepository {
   findShortUrlByShortCode(shortCode: string): Promise<ShortUrl | null>;
+  findShortUrlByOriginalUrl(originalUrl: string): Promise<ShortUrl | null>;
   createShortUrl(data: createShortUrlInputType): Promise<ShortUrl>;
   updateShortUrl(
     shortCode: string,
