@@ -15,6 +15,12 @@ const envSchema = z.object({
   URL_SHORTCODE_LENGTH: z.coerce.number(),
   REDIS_HOST: z.string(),
   REDIS_PORT: z.coerce.number(),
+  GLOBAL_RATE_LIMIT_WINDOW_MS: z.coerce.number(),
+  GLOBAL_RATE_LIMIT_SIZE: z.coerce.number(),
+  LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce.number(),
+  LOGIN_RATE_LIMIT_SIZE: z.coerce.number(),
+  SHORTURL_RATE_LIMIT_WINDOW_MS: z.coerce.number(),
+  SHORTURL_RATE_LIMIT_SIZE: z.coerce.number(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

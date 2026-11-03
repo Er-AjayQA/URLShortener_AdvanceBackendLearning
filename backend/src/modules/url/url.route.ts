@@ -12,12 +12,14 @@ import {
   shortCodeParamsSchema,
   updateShortUrlSchema,
 } from "./url.schema.js";
+import { shortUrlRateLimitter } from "../../middleware/rate-limit/shorturl-rate-limit.middleware.js";
 const router = express.Router();
 
 router
   .route("/create-short-url")
   .post(
     authMiddleware,
+    shortUrlRateLimitter,
     validate(createShortUrlSchema, "body"),
     createShortUrlController,
   );
