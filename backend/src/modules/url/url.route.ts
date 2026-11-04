@@ -13,13 +13,14 @@ import {
   updateShortUrlSchema,
 } from "./url.schema.js";
 import { shortUrlRateLimitter } from "../../middleware/rate-limit/shorturl-rate-limit.middleware.js";
+import { shortUrlTokenBucketRateLimit } from "../../middleware/rate-limit/short-url-token-bucket-rate-limit.middleware.js";
 const router = express.Router();
 
 router
   .route("/create-short-url")
   .post(
     authMiddleware,
-    shortUrlRateLimitter,
+    shortUrlTokenBucketRateLimit,
     validate(createShortUrlSchema, "body"),
     createShortUrlController,
   );

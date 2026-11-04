@@ -6,8 +6,8 @@ import { env } from "../../config/env.config.js";
 import { logger } from "../../config/logger.js";
 
 export const shortUrlRateLimitter = rateLimit({
-  windowMs: Number(env.SHORTURL_RATE_LIMIT_WINDOW_MS) * 60 * 1000,
-  max: Number(env.SHORTURL_RATE_LIMIT_SIZE),
+  windowMs: Number(env.SHORT_URL_RATE_LIMIT_WINDOW_MS) * 60 * 1000,
+  max: Number(env.SHORT_URL_RATE_LIMIT_SIZE),
 
   standardHeaders: true,
   legacyHeaders: false,
