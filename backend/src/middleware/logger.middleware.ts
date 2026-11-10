@@ -6,17 +6,18 @@ export const requestLogger = (
   res: Response,
   next: NextFunction,
 ) => {
-  const start = Date.now();
+  const start = process.hrtime.bigint();
 
   res.on("finish", () => {
-    const duration = Date.now() - start;
+    const durationMs = Number(process.hrtime.bigint() - start) / 1000000;
 
     logger.info({
+      event: "HTTP_REQUEST",
       method: req.method,
-      url: req.originalUrl,
+      path: req.originalUrl,
       statusCode: res.statusCode,
-      duration: `${duration}ms`,
       ip: req.ip,
+      durationMs: Number(durationMs.toFixed(2)),
     });
   });
 

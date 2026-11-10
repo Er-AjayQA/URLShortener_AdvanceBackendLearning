@@ -52,11 +52,11 @@ export class UrlService {
     shortUrl = await this.cacheService.getCache(key);
 
     if (shortUrl) {
-      logger.info("CACHE HIT");
+      logger.info({ event: "CACHE HIT", shortCode });
       return JSON.parse(shortUrl);
     }
 
-    logger.info("CACHE MISS");
+    logger.info({ event: "CACHE MISS", shortCode });
 
     shortUrl = await this.urlRepo.findShortUrlByShortCode(shortCode);
 
@@ -76,14 +76,18 @@ export class UrlService {
     const existingUrl = await this.urlRepo.findShortUrlByShortCode(shortCode);
 
     if (!existingUrl) {
-      throw new AppError("SHort url not found", 404);
+      throw new AppError("Short url not found", 404);
     }
 
     if (existingUrl?.userId !== userId) {
       throw new AppError("Unauthorized to perform this action", 401);
     }
 
-    const updatedUrl = await this.urlRepo.updateShortUrl(shortCode, data);
+    const parsedOriginalUrl = parsedUrl(data.updatedOriginalUrl);
+
+    const updatedUrl = await this.urlRepo.updateShortUrl(shortCode, {
+      updatedOriginalUrl: parsedOriginalUrl,
+    });
 
     const key = this.cacheService.getShortCodeCacheKey(shortCode);
     await this.cacheService.deleteCacheKey(key);

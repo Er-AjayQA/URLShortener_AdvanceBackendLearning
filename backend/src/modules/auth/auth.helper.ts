@@ -5,17 +5,26 @@ import { JwtPayloadType } from "./auth.types.js";
 import { Response } from "express";
 import ms, { StringValue } from "ms";
 import { AppError } from "../../common/helpers/AppError.js";
+import { measureOperation } from "../../common/helpers/measureOperation.js";
 const saltRound = Number(env.SALT_ROUNDS);
 
 export const hashPassword = async (password: string) => {
-  return await bcrypt.hash(password, saltRound);
+  return await measureOperation(
+    "bcrypt.hash",
+    () => bcrypt.hash(password, saltRound),
+    "BCRYPT",
+  );
 };
 
 export const comparePassword = async (
   password: string,
   hashedPassword: string,
 ) => {
-  return await bcrypt.compare(password, hashedPassword);
+  return await measureOperation(
+    "bcrypt.compare",
+    () => bcrypt.compare(password, hashedPassword),
+    "BCRYPT",
+  );
 };
 
 export const signAccessToken = (payload: JwtPayloadType) => {
