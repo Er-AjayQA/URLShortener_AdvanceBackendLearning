@@ -1,4 +1,5 @@
 import { AppError } from "../../common/helpers/AppError.js";
+import { env } from "../../config/env.config.js";
 import { logger } from "../../config/logger.js";
 import { urlCacheService } from "./cache/cache.service.js";
 import { createShortCode, parsedUrl } from "./url.helper.js";
@@ -64,8 +65,15 @@ export class UrlService {
       throw new AppError("Original url not found", 404);
     }
 
-    await this.cacheService.setCache(key, JSON.stringify(shortUrl));
-    return shortUrl;
+    await this.cacheService.setCache(
+      key,
+      JSON.stringify({
+        shortUrlId: shortUrl.id,
+        originalUrl: shortUrl.originalUrl,
+      }),
+      env.URL_CACHE_TTL,
+    );
+    return { shortUrlId: shortUrl.id, originalUrl: shortUrl.originalUrl };
   }
 
   async updateShortUrl(
@@ -91,7 +99,14 @@ export class UrlService {
 
     const key = this.cacheService.getShortCodeCacheKey(shortCode);
     await this.cacheService.deleteCacheKey(key);
-    await this.cacheService.setCache(key, JSON.stringify(updatedUrl));
+    await this.cacheService.setCache(
+      key,
+      JSON.stringify({
+        shortUrlId: updatedUrl.id,
+        originalUrl: updatedUrl.originalUrl,
+      }),
+      env.URL_CACHE_TTL,
+    );
     return updatedUrl;
   }
 }

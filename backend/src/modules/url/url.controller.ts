@@ -26,7 +26,7 @@ export const redirectToShortUrlController = CatchAsync(
     await analyticsQueue.add(
       "record-analytics",
       {
-        shortUrlId: shortUrl.id,
+        shortUrlId: shortUrl.shortUrlId,
         ipAddress: req.ip,
         userAgent: req.get("user-agent"),
         referer: req.get("Referer"),

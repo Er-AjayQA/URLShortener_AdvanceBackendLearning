@@ -8,11 +8,26 @@ export class urlCacheService {
   }
 
   async getCache(key: string) {
-    return await redis.get(key);
+    // Fixed TTL
+    // return await redis.get(key);
+
+    // Sliding TTL
+    const result = await redis.multi().get(key).expire(key, 600).exec();
+
+    if (!result) {
+      return null;
+    }
+
+    const [[getError, value]] = result;
+
+    if (getError) {
+      throw getError;
+    }
+    return value as string | null;
   }
 
-  async setCache(key: string, value: string) {
-    await redis.set(key, value, "EX", 300);
+  async setCache(key: string, value: string, ttl: number) {
+    await redis.set(key, value, "EX", ttl);
 
     logger.debug({
       event: "CACHE_SET",
