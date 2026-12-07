@@ -1,8 +1,8 @@
-import { measureOperation } from "../../../common/helpers/measureOperation.js";
+import { env } from "../../../config/env.config.js";
 import { logger } from "../../../config/logger.js";
 import { redis } from "../../../lib/redis.js";
 
-export class urlCacheService {
+export class UrlCacheService {
   getShortCodeCacheKey(shortCode: string) {
     return `shortCode:${shortCode}`;
   }
@@ -26,8 +26,8 @@ export class urlCacheService {
     return value as string | null;
   }
 
-  async setCache(key: string, value: string, ttl: number) {
-    await redis.set(key, value, "EX", ttl);
+  async setCache(key: string, value: string) {
+    await redis.set(key, value, "EX", env.URL_CACHE_TTL);
 
     logger.debug({
       event: "CACHE_SET",

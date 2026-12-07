@@ -22,6 +22,15 @@ export class UrlRepository implements IUrlRepository {
     );
   }
 
+  async findTopHotUrls(limit: number) {
+    return await measureQuery("ShortUrl.getTopUrls", () =>
+      prisma.shortUrl.findMany({
+        orderBy: { clickCount: "desc" },
+        take: limit,
+      }),
+    );
+  }
+
   async createShortUrl(data: createShortUrlInputType) {
     return await measureQuery("shortUrl.createShortUrl", () =>
       prisma.shortUrl.create({ data }),

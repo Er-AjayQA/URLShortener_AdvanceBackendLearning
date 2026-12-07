@@ -1,7 +1,7 @@
 import { AppError } from "../../common/helpers/AppError.js";
 import { env } from "../../config/env.config.js";
 import { logger } from "../../config/logger.js";
-import { urlCacheService } from "./cache/cache.service.js";
+import { UrlCacheService } from "./cache/cache.service.js";
 import { createShortCode, parsedUrl } from "./url.helper.js";
 import { IUrlRepository } from "./url.interface.js";
 import { CreateShortUrlDTO, UpdateShortUrlDTO } from "./url.schema.js";
@@ -9,7 +9,7 @@ import { CreateShortUrlDTO, UpdateShortUrlDTO } from "./url.schema.js";
 export class UrlService {
   constructor(
     private urlRepo: IUrlRepository,
-    private cacheService: urlCacheService,
+    private cacheService: UrlCacheService,
   ) {}
 
   async createShortUrl(data: CreateShortUrlDTO, userId: string) {
@@ -71,7 +71,6 @@ export class UrlService {
         shortUrlId: shortUrl.id,
         originalUrl: shortUrl.originalUrl,
       }),
-      env.URL_CACHE_TTL,
     );
     return { shortUrlId: shortUrl.id, originalUrl: shortUrl.originalUrl };
   }
@@ -105,7 +104,6 @@ export class UrlService {
         shortUrlId: updatedUrl.id,
         originalUrl: updatedUrl.originalUrl,
       }),
-      env.URL_CACHE_TTL,
     );
     return updatedUrl;
   }
