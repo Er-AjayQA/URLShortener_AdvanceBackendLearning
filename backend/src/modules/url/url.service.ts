@@ -1,6 +1,7 @@
 import { AppError } from "../../common/helpers/AppError.js";
 import { env } from "../../config/env.config.js";
 import { logger } from "../../config/logger.js";
+import { bloomService } from "../bloom/bloom.container.js";
 import { UrlCacheService } from "./cache/cache.service.js";
 import { createShortCode, parsedUrl } from "./url.helper.js";
 import { IUrlRepository } from "./url.interface.js";
@@ -31,22 +32,48 @@ export class UrlService {
       const isAlreadyExist =
         await this.urlRepo.findShortUrlByShortCode(shortCode);
 
-      if (!isAlreadyExist) {
-        const shortUrl = await this.urlRepo.createShortUrl({
-          userId,
-          originalUrl: parsedOriginalUrl,
+      if (isAlreadyExist) {
+        continue;
+      }
+
+      const shortUrl = await this.urlRepo.createShortUrl({
+        userId,
+        originalUrl: parsedOriginalUrl,
+        shortCode,
+      });
+
+      try {
+        await bloomService.add(shortCode);
+
+        logger.info({
+          event: "BLOOM_FILTER_UPDATED",
           shortCode,
         });
-
-        const key = this.cacheService.getShortCodeCacheKey(shortUrl.shortCode);
-        return shortUrl;
+      } catch (error) {
+        logger.warn({
+          event: "BLOOM_FILTER_UPDATE_FAILED",
+          shortCode,
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
       }
+
+      // const key = this.cacheService.getShortCodeCacheKey(shortUrl.shortCode);
+      return shortUrl;
     }
 
     throw new AppError("Failed to generate short code", 409);
   }
 
   async getOriginalUrlFromShortCode(shortCode: string) {
+    // Check if shortCode exist
+    const mightExist = await bloomService.maybeExist(shortCode);
+
+    if (!mightExist) {
+      logger.info({ event: "BLOOM_FILTER_NEGATIVE", shortCode });
+      throw new AppError("Short URL not found", 404);
+    }
+
+    logger.info({ event: "BLOOM_FILTER_POSITIVE", shortCode });
     const key = this.cacheService.getShortCodeCacheKey(shortCode);
     let shortUrl;
 
@@ -62,6 +89,10 @@ export class UrlService {
     shortUrl = await this.urlRepo.findShortUrlByShortCode(shortCode);
 
     if (!shortUrl) {
+      logger.warn({
+        event: "BLOOM_FILTER_POSITIVE",
+        shortCode,
+      });
       throw new AppError("Original url not found", 404);
     }
 
