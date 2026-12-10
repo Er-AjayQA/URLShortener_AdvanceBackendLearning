@@ -2,6 +2,7 @@ import { AppError } from "../../common/helpers/AppError.js";
 import { env } from "../../config/env.config.js";
 import { logger } from "../../config/logger.js";
 import { bloomService } from "../bloom/bloom.container.js";
+import { LockService } from "../lock/lock.service.js";
 import { UrlCacheService } from "./cache/cache.service.js";
 import { createShortCode, parsedUrl } from "./url.helper.js";
 import { IUrlRepository } from "./url.interface.js";
@@ -11,6 +12,7 @@ export class UrlService {
   constructor(
     private urlRepo: IUrlRepository,
     private cacheService: UrlCacheService,
+    private readonly lockService: LockService,
   ) {}
 
   async createShortUrl(data: CreateShortUrlDTO, userId: string) {
@@ -74,6 +76,8 @@ export class UrlService {
     }
 
     logger.info({ event: "BLOOM_FILTER_POSITIVE", shortCode });
+
+    // Check redis for cache
     const key = this.cacheService.getShortCodeCacheKey(shortCode);
     let shortUrl;
 
@@ -86,24 +90,70 @@ export class UrlService {
 
     logger.info({ event: "CACHE MISS", shortCode });
 
-    shortUrl = await this.urlRepo.findShortUrlByShortCode(shortCode);
+    // Acquired Distributed Lock
+    const lock = await this.lockService.acquireLock(shortCode);
 
-    if (!shortUrl) {
-      logger.warn({
-        event: "BLOOM_FILTER_POSITIVE",
+    if (!lock.acquired) {
+      logger.info({
+        event: "CACHE_REBUILD_IN_PROGRESS",
         shortCode,
       });
-      throw new AppError("Original url not found", 404);
+
+      // Give time to cache rebuild
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      // Check redis again for cache
+      const cachedAgain = await this.cacheService.getCache(key);
+
+      if (cachedAgain) {
+        logger.info({
+          event: "CACHE_HIT_AFTER_WAIT",
+          shortCode,
+        });
+
+        return JSON.parse(cachedAgain);
+      }
+
+      logger.warn({
+        event: "CACHE_REBUILD_TIMEOUT",
+        shortCode,
+      });
+
+      throw new AppError("Please retry shortly", 503);
     }
 
-    await this.cacheService.setCache(
-      key,
-      JSON.stringify({
+    // Read from postgreSQL
+    try {
+      shortUrl = await this.urlRepo.findShortUrlByShortCode(shortCode);
+
+      if (!shortUrl) {
+        logger.warn({
+          event: "BLOOM_FILTER_POSITIVE",
+          shortCode,
+        });
+        throw new AppError("Original url not found", 404);
+      }
+
+      const response = {
         shortUrlId: shortUrl.id,
         originalUrl: shortUrl.originalUrl,
-      }),
-    );
-    return { shortUrlId: shortUrl.id, originalUrl: shortUrl.originalUrl };
+      };
+
+      // Populate Redis
+      await this.cacheService.setCache(key, JSON.stringify(response));
+
+      logger.info({
+        event: "CACHE_REBUILD",
+        shortCode,
+      });
+
+      return response;
+    } finally {
+      // Always release the lock
+      if (lock.lockId) {
+        await this.lockService.releaseLock(shortCode, lock.lockId);
+      }
+    }
   }
 
   async updateShortUrl(

@@ -28,6 +28,7 @@ const envSchema = z.object({
   HOT_URL_CACHE_TTL: z.coerce.number(),
   CACHE_WARMER_TIME: z.coerce.number(),
   CACHE_WARMER_URL_LIMIT: z.coerce.number(),
+  LOCK_TTL_SECONDS: z.coerce.number(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
