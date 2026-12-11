@@ -1,6 +1,7 @@
 import { env } from "../../../config/env.config.js";
 import { logger } from "../../../config/logger.js";
 import { redis } from "../../../lib/redis.js";
+import { caculateCacheTTL } from "./cache.helper.js";
 
 export class UrlCacheService {
   getShortCodeCacheKey(shortCode: string) {
@@ -12,7 +13,11 @@ export class UrlCacheService {
     // return await redis.get(key);
 
     // Sliding TTL
-    const result = await redis.multi().get(key).expire(key, 600).exec();
+    const result = await redis
+      .multi()
+      .get(key)
+      .expire(key, Number(env.URL_CACHE_TTL))
+      .exec();
 
     if (!result) {
       return null;
@@ -26,8 +31,13 @@ export class UrlCacheService {
     return value as string | null;
   }
 
-  async setCache(key: string, value: string) {
-    await redis.set(key, value, "EX", env.URL_CACHE_TTL);
+  async setCache(key: string, value: string, ttl = Number(env.URL_CACHE_TTL)) {
+    const ttlWithJitter = caculateCacheTTL(
+      ttl,
+      Number(env.CACHE_TTL_JITTER_PERCENT) / 100,
+    );
+
+    await redis.set(key, value, "EX", ttlWithJitter);
 
     logger.debug({
       event: "CACHE_SET",
