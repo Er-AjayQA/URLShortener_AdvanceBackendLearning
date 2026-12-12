@@ -7,4 +7,6 @@ export class AnalyticsService {
   async recordClick(data: CreateAnalyticsType) {
     await this.analyticsRepo.recordClick(data);
   }
+
+  // Create get ShortUrl created by a user and get its analytics data (Clicked in the last 30 days)
 }
